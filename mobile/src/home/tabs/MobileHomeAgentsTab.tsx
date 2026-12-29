@@ -16,6 +16,7 @@ import {
   toggleAgentListSection,
   GROUPS_PER_PAGE
 } from '../../agents/agent-list-window'
+import type { AgentListRow } from '../../agents/agent-list-rows'
 import type { AgentListRowHandlers } from '../../agents/MobileAgentListRows'
 import {
   MobileAgentSectionList,
@@ -57,6 +58,9 @@ import { useWhileActive } from './use-while-active'
 const SEARCH_DEBOUNCE_MS = 250
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
+
+// A thread is marked done instead.
+const clearsHere = (row: AgentListRow) => row.clearable && !row.thread
 
 /** The Sessions tab: every agent's session, or every workspace, on every paired computer. */
 export function MobileHomeAgentsTab(props: {
@@ -147,7 +151,7 @@ export function MobileHomeAgentsTab(props: {
   )
   // A read coordinator can be visible solely to group its unread workers.
   const clearableRows = useMemo(
-    () => (view.unreadOnly ? unreadRows : listed).filter((row) => row.clearable),
+    () => (view.unreadOnly ? unreadRows : listed).filter(clearsHere),
     [listed, unreadRows, view.unreadOnly]
   )
   const clearFinished = () => props.handlers.onClear(clearableRows)
@@ -156,7 +160,7 @@ export function MobileHomeAgentsTab(props: {
     () =>
       agentListRowsIn(
         list.sections.filter((section) => section.kind === 'done' || section.kind === 'idle')
-      ).filter((row) => row.clearable),
+      ).filter(clearsHere),
     [list.sections]
   )
   const clearDone =
@@ -164,6 +168,8 @@ export function MobileHomeAgentsTab(props: {
 
   const searching = filterQuery.trim() !== ''
   const filtered = view.unreadOnly || view.projects.length > 0
+  // A list of threads alone has nothing to clear.
+  const clears = clearableRows.length > 0 || !listed.some((row) => row.thread)
   // Nothing is open, but the user put some aside.
   const asideOnly = list.sections.length > 0 && list.sections.every(isThreadPlaceSection)
   const grouped = isGroupedAgentList(view.groupBy) && !searching
@@ -253,13 +259,17 @@ export function MobileHomeAgentsTab(props: {
         disabled: unreadRows.length === 0,
         onPress: () => props.handlers.onSetRead(unreadRows, true)
       },
-      {
-        id: 'clear-finished',
-        label: t('agents.options.clearFinished', 'Clear finished'),
-        icon: Trash2,
-        disabled: clearableRows.length === 0,
-        onPress: clearFinished
-      }
+      ...(clears
+        ? [
+            {
+              id: 'clear-finished',
+              label: t('agents.options.clearFinished', 'Clear finished'),
+              icon: Trash2,
+              disabled: clearableRows.length === 0,
+              onPress: clearFinished
+            }
+          ]
+        : [])
     ]
   ]
 

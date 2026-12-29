@@ -145,7 +145,8 @@ export function MobileHomeScreen() {
     data.allClients,
     // Only Threads lists what reopens, and leaving it is a choice to be elsewhere.
     focused && tab === 'agents' && sessionsTab.segment === 'sessions',
-    applyAgentActivity
+    applyAgentActivity,
+    data.changeThread
   )
 
   // Android Back from another tab returns to Feed before it leaves the app.
@@ -493,6 +494,7 @@ export function MobileHomeScreen() {
       </SafeAreaView>
       <HomeBottomNotices
         message={agentActions.message}
+        action={agentActions.action}
         onCancel={tab === 'bots' ? null : cancelOpening}
         bottomInset={bottomCovered}
       />

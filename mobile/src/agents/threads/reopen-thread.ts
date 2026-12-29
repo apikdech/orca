@@ -34,6 +34,11 @@ const mutations = createHistoryResumeMutations()
 const REOPENED_HOLDS_MS = 10_000
 const reopening = new Map<string, { of: ThreadAddress; result: Promise<ReopenedThread> }>()
 
+/** Its tab is about to close again, so what was reopened before is gone. */
+export function forgetReopenedThread({ hostId, executionHost, id }: ThreadAddress): void {
+  reopening.delete(threadRowKey(hostId, executionHost, id))
+}
+
 export type ReopenedThread =
   | { kind: 'opened'; worktreeId: string; paneKey: string | undefined }
   | { kind: 'failed'; message: string }
